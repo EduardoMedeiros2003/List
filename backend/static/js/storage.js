@@ -16,65 +16,76 @@ function getAuthToken() {
     return localStorage.getItem(TOKEN_KEY);
 }
 
-// Realiza requisições autenticadas para a API Django.
+
+/**
+ * Realiza requisições autenticadas para a API Django.
+ */
 async function apiRequest(endpoint, options = {}) {
     const token = getAuthToken();
 
     const headers = {
-        Accept: "application/json",
+        "Accept": "application/json",
         ...options.headers
     };
 
     if (token) {
-        headers.Authorization = `Token ${token}`;
+        headers["Authorization"] = `Token ${token}`;
     }
 
-    if (options.body && !(options.body instanceof FormData)) {
+    let body = options.body;
+
+    if (body && typeof body !== "string") {
         headers["Content-Type"] = "application/json";
+        body = JSON.stringify(body);
     }
 
     const response = await fetch(`${API_BASE_URL}${endpoint}`, {
         ...options,
-        headers
+        headers,
+        body,
+        credentials: "same-origin"
     });
-
-    // Sessão inválida ou token expirado.
-    if (response.status === 401) {
-        localStorage.removeItem(TOKEN_KEY);
-        localStorage.removeItem("list_username");
-
-        window.location.href = "/";
-        throw new Error("Sessão expirada. Faça login novamente.");
-    }
 
     if (response.status === 204) {
         return null;
     }
 
-    const data = await response.json().catch(() => null);
+    const contentType = response.headers.get("content-type");
+
+    const data = contentType?.includes("application/json")
+        ? await response.json()
+        : await response.text();
 
     if (!response.ok) {
-        const message =
-            data?.detail ||
-            data?.message ||
-            "Não foi possível concluir a requisição.";
+        const message = typeof data === "object"
+            ? JSON.stringify(data)
+            : data;
 
-        throw new Error(message);
+        throw new Error(
+            `Erro na API (${response.status}): ${message}`
+        );
     }
 
     return data;
 }
 
 // Busca as listas reais do usuário autenticado.
+
 async function getListsFromAPI() {
     const response = await apiRequest("/lists/");
 
-    const lists = response.map(normalizeListFromAPI);
+    // Suporta tanto listas em array quanto respostas paginadas.
+    const data = Array.isArray(response)
+        ? response
+        : response.results || [];
 
-    saveLists(lists);
+    const lists = data.map(normalizeListFromAPI);
+
+    apiListsCache = lists;
 
     return lists;
 }
+
 
 function loadJSON(key, fallback) {
   try {

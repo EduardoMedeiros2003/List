@@ -10,16 +10,17 @@ document.addEventListener("DOMContentLoaded", async () => {
     }
 
     // 2. Carrega as listas reais do backend.
-    try {
-        await getListsFromAPI();
-    } catch (error) {
-        console.error("Erro ao carregar listas:", error);
+   try {
+    await getListsFromAPI();
+} catch (error) {
+    console.error("Erro ao carregar listas:", error);
 
-        // Evita exibir dados fictícios caso a API falhe.
-        saveLists([]);
+    showToast(
+        "Não foi possível conectar ao servidor. Atualize a página e tente novamente."
+    );
 
-        showToast("Não foi possível carregar suas listas.");
-    }
+    return;
+}
 
     // 3. Inicializa a interface após carregar os dados.
     setupEvents();
