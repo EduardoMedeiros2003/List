@@ -85,7 +85,147 @@ async function getListsFromAPI() {
 
     return lists;
 }
+// =====================================================
+// OPERAÇÕES DE LISTAS PELA API
+// =====================================================
 
+async function createListInAPI(data) {
+    const response = await apiRequest("/lists/", {
+        method: "POST",
+        body: {
+            name: data.name,
+            description: data.description || "",
+            category: data.category || "",
+            color: data.color || "#2b2f77",
+            icon: data.icon || ""
+        }
+    });
+
+    await getListsFromAPI();
+
+    return normalizeListFromAPI(response);
+}
+
+async function updateListInAPI(listId, changes) {
+    const payload = {};
+
+    const fields = {
+        name: "name",
+        description: "description",
+        category: "category",
+        color: "color",
+        icon: "icon"
+    };
+
+    Object.entries(fields).forEach(([key, apiField]) => {
+        if (Object.prototype.hasOwnProperty.call(changes, key)) {
+            payload[apiField] = changes[key];
+        }
+    });
+
+    const response = await apiRequest(`/lists/${listId}/`, {
+        method: "PATCH",
+        body: payload
+    });
+
+    await getListsFromAPI();
+
+    return normalizeListFromAPI(response);
+}
+
+async function deleteListInAPI(listId) {
+    await apiRequest(`/lists/${listId}/`, {
+        method: "DELETE"
+    });
+
+    await getListsFromAPI();
+
+    return true;
+}
+
+// =====================================================
+// OPERAÇÕES DE ITENS PELA API
+// =====================================================
+
+function normalizeItemFromAPI(item) {
+    return {
+        id: item.id,
+        list: item.list,
+        name: item.name,
+        description: item.description || "",
+        priority: item.priority || "none",
+        status: item.status || "pending",
+        category: item.category || "geral",
+        tag: item.tag || "",
+        quantity: item.quantity || "",
+        unit: item.unit || "",
+        addedBy: item.added_by,
+        createdAt: item.created_at,
+        updatedAt: item.updated_at
+    };
+}
+
+async function createItemInAPI(data) {
+    const response = await apiRequest("/items/", {
+        method: "POST",
+        body: {
+            list: data.list,
+            name: data.name,
+            description: data.description || "",
+            priority: data.priority || "none",
+            status: data.status || "pending",
+            category: data.category || "geral",
+            tag: data.tag || "",
+            quantity: data.quantity || "",
+            unit: data.unit || ""
+        }
+    });
+
+    await getListsFromAPI();
+
+    return normalizeItemFromAPI(response);
+}
+
+async function updateItemInAPI(itemId, changes) {
+    const fields = [
+        "list",
+        "name",
+        "description",
+        "priority",
+        "status",
+        "category",
+        "tag",
+        "quantity",
+        "unit"
+    ];
+
+    const payload = {};
+
+    fields.forEach(field => {
+        if (Object.prototype.hasOwnProperty.call(changes, field)) {
+            payload[field] = changes[field];
+        }
+    });
+
+    const response = await apiRequest(`/items/${itemId}/`, {
+        method: "PATCH",
+        body: payload
+    });
+
+    await getListsFromAPI();
+
+    return normalizeItemFromAPI(response);
+}
+
+async function deleteItemInAPI(itemId) {
+    await apiRequest(`/items/${itemId}/`, {
+        method: "DELETE"
+    });
+
+    await getListsFromAPI();
+
+    return true;
+}
 
 function loadJSON(key, fallback) {
   try {
