@@ -1,56 +1,74 @@
-function createList(data) {
-  const lists = getLists();
-  const now = new Date().toISOString();
-  const list = {
-    id:createId("list"), name:data.name.trim(), description:data.description?.trim() || "",
-    category:data.category, color:data.color, icon:data.icon, members:[
-      {id:getCurrentUser().id,name:getCurrentUser().name,role:"Administrador"}
-    ], items:[], createdAt:now, updatedAt:now, shareCode:generateShareCode()
-  };
-  lists.unshift(list); saveLists(lists); return list;
+
+/**
+ * Cria uma lista no backend.
+ */
+async function createList(data) {
+    if (!data.name?.trim() || !data.category?.trim()) {
+        throw new Error("Informe o nome e a categoria da lista.");
+    }
+
+    return await createListInAPI({
+        name: data.name.trim(),
+        description: data.description?.trim() || "",
+        category: data.category.trim(),
+        color: data.color,
+        icon: data.icon
+    });
 }
 
-function updateList(listId, changes) {
-    const lists = getLists();
+/**
+ * Atualiza uma lista existente no backend.
+ */
+async function updateList(listId, changes) {
+    if (!listId) {
+        throw new Error("Identificador da lista não informado.");
+    }
 
-    const index = lists.findIndex(
-        list => String(list.id) === String(listId)
-    );
-
-    if (index === -1) return null;
-
-    lists[index] = {
-        ...lists[index],
+    const data = {
         ...changes,
-        updatedAt: new Date().toISOString()
+        name: changes.name?.trim(),
+        description: changes.description?.trim() || "",
+        category: changes.category?.trim()
     };
 
-    saveLists(lists);
-
-    return lists[index];
+    return await updateListInAPI(listId, data);
 }
 
+/**
+ * Exclui uma lista no backend.
+ */
+async function deleteList(listId) {
+    if (!listId) {
+        throw new Error("Identificador da lista não informado.");
+    }
 
+    return await deleteListInAPI(listId);
+}
+
+/**
+ * Consulta uma lista pelo ID no cache carregado da API.
+ */
 function getListById(listId) {
     return getLists().find(
         list => String(list.id) === String(listId)
-    );
+    ) || null;
 }
 
+/**
+ * Compartilhamento por código ainda não implementado no backend.
+ */
 function getListByCode(code) {
-    return getLists().find(
-        l => l.shareCode?.toLowerCase() === code.trim().toLowerCase()
-    );
+    return null;
 }
+
+/**
+ * Gestão de membros será integrada em uma etapa posterior.
+ * Não criar membros fictícios no frontend.
+ */
 function addMember(listId, name) {
-  const list = getListById(listId);
-  if (!list || !name.trim()) return;
-  list.members.push({id:createId("user"), name:name.trim(), role:"Membro"});
-  updateList(listId, {members:list.members});
+    return false;
 }
+
 function removeMember(listId, memberId) {
-  const list = getListById(listId);
-  if (!list || memberId === getCurrentUser().id) return false;
-  updateList(listId, {members:list.members.filter(m => m.id !== memberId)});
-  return true;
+    return false;
 }
