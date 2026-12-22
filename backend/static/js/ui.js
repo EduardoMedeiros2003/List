@@ -66,7 +66,31 @@ function renderListCard(list) {
   const progress = total ? Math.round((done / total) * 100) : 0;
   return `<article class="list-card card" style="--list-color:${list.color}" data-open-list="${list.id}">
     <span class="list-card-accent"></span>
-    <div class="list-card-head"><div class="list-icon">${list.icon}</div><button class="more-btn" data-edit-list="${list.id}" aria-label="Editar lista">⋯</button></div>
+    <div class="list-card-head">
+    <div class="list-icon">${list.icon}</div>
+
+    <div class="list-card-actions">
+
+        <button
+            class="more-btn"
+            data-edit-list="${list.id}"
+            aria-label="Editar lista"
+            title="Editar lista"
+        >
+            ✎
+        </button>
+
+        <button
+            class="more-btn delete-list-btn"
+            data-delete-list="${list.id}"
+            aria-label="Excluir lista"
+            title="Excluir lista"
+        >
+            🗑
+        </button>
+
+    </div>
+</div>
     <h3>${escapeHTML(list.name)}</h3>
     <p class="list-card-description">${escapeHTML(list.description || "Sem descrição.")}</p>
     <div class="progress-row"><span>${done}/${total} concluídos</span><strong>${progress}%</strong></div>
@@ -166,19 +190,19 @@ function renderListPage() {
     </div>
     <div class="item-filters">
       ${[
-        ["all", "Todas"],
-        ["none", "⚪ Sem"],
-        ["high", "🔴 Alta"],
-        ["medium", "🟡 Média"],
-        ["low", "🟢 Baixa"],
-        ["completed", "Concluídas"],
-        ["pending", "Pendentes"],
-      ]
-        .map(
-          ([v, l]) =>
-            `<button class="filter-btn ${activeFilter === v ? "active" : ""}" data-filter="${v}">${l}</button>`,
-        )
-        .join("")}
+      ["all", "Todas"],
+      ["none", "⚪ Sem"],
+      ["high", "🔴 Alta"],
+      ["medium", "🟡 Média"],
+      ["low", "🟢 Baixa"],
+      ["completed", "Concluídas"],
+      ["pending", "Pendentes"],
+    ]
+      .map(
+        ([v, l]) =>
+          `<button class="filter-btn ${activeFilter === v ? "active" : ""}" data-filter="${v}">${l}</button>`,
+      )
+      .join("")}
     </div>
     <div class="quick-add"><input id="quickItemInput" placeholder="Digite um novo item e pressione Enter..." aria-label="Novo item"><button class="primary-btn" id="quickAddBtn">Adicionar</button></div>
     <div class="items-list">${visible.length ? visible.map(renderItem).join("") : `<div class="empty-state card"><div class="empty-icon">✓</div><h3>Nenhum item encontrado</h3><p>Adicione um item ou ajuste os filtros.</p></div>`}</div>
@@ -217,18 +241,16 @@ function renderItem(item) {
 
         <span>${escapeHTML(item.category)}</span>
 
-        ${
-          item.quantity
-            ? `<span>${escapeHTML(item.quantity)} ${escapeHTML(item.unit)}</span>`
-            : ""
-        }
+        ${item.quantity
+      ? `<span>${escapeHTML(item.quantity)} ${escapeHTML(item.unit)}</span>`
+      : ""
+    }
       </div>
 
-      ${
-        item.description
-          ? `<p class="item-description">${escapeHTML(item.description)}</p>`
-          : ""
-      }
+      ${item.description
+      ? `<p class="item-description">${escapeHTML(item.description)}</p>`
+      : ""
+    }
 
       <span class="item-author">
         por ${escapeHTML(item.addedBy)}
@@ -265,19 +287,19 @@ function openListModal(listId = null) {
   $("#listForm").dataset.icon = selectedIcon;
   $$("[data-pick-color]").forEach(
     (b) =>
-      (b.onclick = () => {
-        $("#listForm").dataset.color = b.dataset.pickColor;
-        $$("[data-pick-color]").forEach((x) => x.classList.remove("selected"));
-        b.classList.add("selected");
-      }),
+    (b.onclick = () => {
+      $("#listForm").dataset.color = b.dataset.pickColor;
+      $$("[data-pick-color]").forEach((x) => x.classList.remove("selected"));
+      b.classList.add("selected");
+    }),
   );
   $$("[data-pick-icon]").forEach(
     (b) =>
-      (b.onclick = () => {
-        $("#listForm").dataset.icon = b.dataset.pickIcon;
-        $$("[data-pick-icon]").forEach((x) => x.classList.remove("selected"));
-        b.classList.add("selected");
-      }),
+    (b.onclick = () => {
+      $("#listForm").dataset.icon = b.dataset.pickIcon;
+      $$("[data-pick-icon]").forEach((x) => x.classList.remove("selected"));
+      b.classList.add("selected");
+    }),
   );
 
   $("#listForm").onsubmit = async (e) => {
@@ -431,6 +453,40 @@ function setupEvents() {
       openListModal(edit.dataset.editList);
       return;
     }
+
+    // EXCLUIR LISTA
+const deleteListButton = e.target.closest("[data-delete-list]");
+
+if (deleteListButton) {
+    e.preventDefault();
+    e.stopPropagation();
+
+    const listId = deleteListButton.dataset.deleteList;
+    const list = getListById(listId);
+
+    if (!list) {
+        showToast("Lista não encontrada.");
+        return;
+    }
+
+    confirmAction(
+        "Excluir lista?",
+        `Tem certeza que deseja excluir a lista "${list.name}"? Esta ação não poderá ser desfeita.`,
+        async () => {
+            await deleteList(listId);
+
+            if (String(activeListId) === String(listId)) {
+                goDashboard();
+            } else {
+                renderDashboard();
+            }
+
+            showToast("Lista excluída ✓");
+        }
+    );
+
+    return;
+}
 
     const open = e.target.closest("[data-open-list]");
 
